@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The TV banner: a neon ring clock over a night skyline. Drawn for this add-on. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#FF05040C" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FF0C0718" android:pathData="M0,120h28v60h-28zM34,96h30v84h-30zM70,130h22v50h-22zM228,104h26v76h-26zM260,124h30v56h-30zM296,92h24v88h-24z" />
+    <path android:fillColor="#AA00F0FF" android:pathData="M40,104h3v4h-3zM52,120h3v4h-3zM236,112h3v4h-3zM304,100h3v4h-3z" />
+    <path android:fillColor="#AAFF2BD6" android:pathData="M46,136h3v4h-3zM268,132h3v4h-3zM300,124h3v4h-3z" />
+    <path android:strokeColor="#FF00F0FF" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M160,90m-58,0a58,58 0 1,0 116,0a58,58 0 1,0 -116,0" />
+    <path android:strokeColor="#6600F0FF" android:strokeWidth="1.5" android:fillColor="#00000000"
+        android:pathData="M160,90m-70,0a70,70 0 1,0 140,0a70,70 0 1,0 -140,0" />
+    <path android:fillColor="#FFFFB000" android:pathData="M150,26l18,-4l-4,7l-18,4z" />
+    <path android:fillColor="#FFFF2BD6" android:pathData="M210,58l8,14l-5,-1l-7,-12z" />
+    <path android:strokeColor="#FFFF2BD6" android:strokeWidth="3" android:fillColor="#FF05080C"
+        android:pathData="M160,96l14,-8l40,-14l-2,10l-46,16z" />
+    <path android:strokeColor="#FF00F0FF" android:strokeWidth="3" android:fillColor="#FF05080C"
+        android:pathData="M160,96l-6,-10l8,-1l6,46l-4,4z" />
+    <path android:strokeColor="#FFFFB000" android:strokeWidth="2.5" android:fillColor="#FF05080C"
+        android:pathData="M160,90m-6,0a6,6 0 1,0 12,0a6,6 0 1,0 -12,0" />
+</vector>

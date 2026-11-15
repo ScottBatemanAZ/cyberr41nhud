@@ -1,0 +1,52 @@
+package io.github.scottbatemanaz.cyberr41nhud;
+
+import java.time.Clock;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.WindowManager;
+
+/** The screensaver in a normal window, from Settings or over ADB. Back leaves it. */
+public final class PreviewActivity extends Activity {
+    private DataHub hub;
+    private HudView view;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // --ez offline true: every fetch fails and the cache starts empty, as on a very first start
+        boolean offline = getIntent().getBooleanExtra("offline", false);
+        Net.Http http = offline ? url -> { throw new java.io.IOException("offline preview"); } : Net.DEFAULT;
+        DataHub.Store store = offline ? new DataHub.MemoryStore() : Prefs.store(this);
+        hub = new DataHub(Prefs.config(this), http, Clock.systemDefaultZone(), store);
+        view = new HudView(this, hub);
+        // Checks from a computer: --es force day|night, --es precip drizzle|rain|heavy|snow
+        String force = getIntent().getStringExtra("force");
+        if ("day".equals(force)) view.setForcedDay(true);
+        if ("night".equals(force)) view.setForcedDay(false);
+        String precip = getIntent().getStringExtra("precip");
+        if (precip != null) {
+            try {
+                view.setForcedPrecip(Weather.Precip.valueOf(precip.toUpperCase(java.util.Locale.US)));
+            } catch (IllegalArgumentException ignored) {
+                // unknown value: real weather
+            }
+        }
+        setContentView(view);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        hub.start();
+        view.startAnimating();
+    }
+
+    @Override
+    protected void onPause() {
+        view.stopAnimating();
+        hub.stop();
+        super.onPause();
+    }
+}

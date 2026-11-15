@@ -1,0 +1,16 @@
+{
+  "city": { "label": "CHICAGO", "lat": 41.8781, "lon": -87.6298, "zone": "America/Chicago" },
+  "teams": [
+    { "league": "NFL", "name": "BEARS", "key": "chi", "pinned": true },
+    { "league": "NFL", "name": "LIONS", "key": "det" },
+    { "league": "NFL", "name": "RAVENS", "key": "bal" },
+    { "league": "MLB", "name": "CUBS", "key": "112" },
+    { "league": "MLB", "name": "ROCKIES", "key": "115" },
+    { "league": "MLB", "name": "TIGERS", "key": "116" },
+    { "league": "NWSL", "name": "STARS", "key": "Chicago Stars FC" },
+    { "league": "NWSL", "name": "GOTHAM", "key": "Gotham FC" },
+    { "league": "NWSL", "name": "REIGN", "key": "Seattle Reign FC" }
+  ],
+  "cameras": [],
+  "cameraSeconds": 30
+}

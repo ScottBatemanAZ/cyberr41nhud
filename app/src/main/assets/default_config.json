@@ -1,0 +1,6 @@
+{
+  "city": { "label": "NEW YORK", "lat": 40.7128, "lon": -74.0060, "zone": "America/New_York" },
+  "teams": [],
+  "cameras": [],
+  "cameraSeconds": 30
+}
