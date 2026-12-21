@@ -18,6 +18,7 @@ import android.provider.Settings;
 import android.view.Choreographer;
 import android.view.View;
 
+import io.github.scottbatemanaz.cyberr41nhud.draw.Backdrop;
 import io.github.scottbatemanaz.cyberr41nhud.draw.CameraTile;
 import io.github.scottbatemanaz.cyberr41nhud.draw.ClockFace;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Fonts;
@@ -25,7 +26,6 @@ import io.github.scottbatemanaz.cyberr41nhud.draw.Palette;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Panels;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Rain;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Signs;
-import io.github.scottbatemanaz.cyberr41nhud.draw.Skyline;
 import io.github.scottbatemanaz.cyberr41nhud.scores.ScorePager;
 
 /**
@@ -187,9 +187,8 @@ public final class HudView extends View implements Choreographer.FrameCallback {
     }
 
     private Layers build(Palette p) {
-        Bitmap back = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
+        Bitmap back = Backdrop.load(getContext(), p);
         Bitmap front = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
-        Skyline.draw(new Canvas(back), p);
         Canvas f = new Canvas(front);
         Panels.drawStatic(f, fonts, p, atmosLabel);
         clock.drawFace(f);

@@ -1,7 +1,7 @@
 # CyberR41nHUD
 
-A cyberpunk info wall for an Android TV's screensaver. A neon city in the rain sits behind a tactical
-HUD showing:
+A cyberpunk info wall for an Android TV's screensaver. A rendered neon street, wet and
+hazy, sits behind a tactical HUD showing:
 
 - an analog glyph-ring clock
 - the time and date
@@ -35,14 +35,14 @@ button.
 | **NET STATUS** | TV model, link (`WIFI · -41 dBm` or `ETHERNET`), feed counts, time since the oldest successful update | `SYNC PENDING` |
 | **Camera** | `OPTIC 01 · NAME`, the latest snapshot, a blinking `LIVE`; the next camera every 30 s | `NO SIGNAL` for a camera that has not answered yet; a camera that stops answering keeps its own last frame, dimmed under `SIGNAL LOST` |
 | **Signs** | Three vertical neon signs that fail at random: a letter blinks, the sign stutters, one character dies for a few seconds, or the whole sign browns out | — |
-| **Rain** | Follows the real weather: drizzle at the least, up to a downpour; snow drifts instead of falling | Drizzle |
+| **Rain** | Follows the real weather: nothing when it is dry, then drizzle up to a downpour. Snow drifts instead of falling, from flurries to heavy | Nothing falls |
 
 **Day and night** switch at your local sunrise and sunset (from the weather feed, or 07:00 to 18:00
 before the first one).
 
-- **Night:** a black and purple sky, with the city's windows lit in cyan, magenta and amber.
-- **Day:** smoggy amber haze over grey concrete, with a sun behind it. The signs are dimmed, the rain is
-  lighter, and the HUD glass is darker so the text stays readable.
+- **Night:** a wet street canyon under a purple haze, lit by neon signs, shopfronts and headlights.
+- **Day:** the same street in hazy golden light. The signs are dimmed, the rain is lighter, and the HUD
+  glass is darker so the text stays readable.
 
 The two cross-fade over a second.
 
@@ -248,7 +248,7 @@ useful when checking a change:
 ```bash
 P=io.github.scottbatemanaz.cyberr41nhud/.PreviewActivity
 adb -s 192.168.1.50:5555 shell am start -n $P --es force day                    # or night
-adb -s 192.168.1.50:5555 shell am start -n $P --es force night --es precip heavy # drizzle | rain | heavy | snow
+adb -s 192.168.1.50:5555 shell am start -n $P --es force night --es precip heavy # none | drizzle | rain | heavy | snow
 adb -s 192.168.1.50:5555 shell am start -n $P --ez offline true                  # every fetch fails, empty cache
 ```
 
@@ -279,9 +279,12 @@ The code is plain Java with no runtime dependencies:
   weather and scores on one background thread and cameras on another, keeps the last good value of
   each feed, and saves weather and scores between sessions.
 - **Drawing:** [`HudView`](app/src/main/java/io/github/scottbatemanaz/cyberr41nhud/HudView.java) draws
-  in a 1920×1080 design space. The city and the HUD chrome are pre-drawn once per look, so a frame only
+  in a 1920×1080 design space. The street picture is loaded and the HUD chrome drawn once per look, so a frame only
   adds the signs, the rain, the clock's moving parts, the text and the camera. Glow is blurred once into
   bitmaps, never per frame.
+- **Street:** two pictures in [`assets/street`](app/src/main/assets/street), one per look, rendered in
+  Blender from one scene. The three flickering signs are drawn live over blank sign boxes in the
+  picture, so moving a sign means rendering the street again.
 - **Clock:** its face, rings, hands and hub are images in [`assets/clock`](app/src/main/assets/clock),
   rendered 1:1 from the approved design mockup in a browser, so the TV shows exactly the clock that was
   designed. `ClockFace` only rotates them.
@@ -307,10 +310,17 @@ If it was the screensaver, pick another one in Settings → Device Preferences �
   [Rajdhani](https://fonts.google.com/specimen/Rajdhani) and
   [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono), each under the SIL Open Font
   License 1.1 ([`assets/OFL.txt`](app/src/main/assets/OFL.txt)).
-- **Art:** the skyline, signs, rain and HUD are drawn in code. The clock images were rendered from this
+- **Art:** the flickering signs, rain and HUD are drawn in code. The street was rendered in
+  [Blender](https://www.blender.org/) for this app, with building parts, street furniture, textures and
+  sky from [Poly Haven](https://polyhaven.com/) (CC0) and the cars listed below. The clock images were rendered from this
   app's own design. The runes and technical symbols on its rings were drawn with
   [Noto Sans Runic](https://fonts.google.com/noto/specimen/Noto+Sans+Runic), Noto Sans Symbols,
   Noto Sans Symbols 2 and Noto Sans Math (SIL OFL 1.1, notices in the same `OFL.txt`). They ship as
   pictures in the PNGs, not as font files.
+- **Cars (3D models, repainted and rendered into the street pictures):**
+  [Lamborghini Aventador LP750-4 SV](https://sketchfab.com/3d-models/fec3fec276d240f6b8a660e2a7874435) by
+  Hari Prasath R (Haris3D) and [Dodge Viper, 2010](https://sketchfab.com/3d-models/feb6d7152f23488a96e23ed34e29c3b9) by
+  dixmp (dixmp3), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The car makers are not
+  connected with this project.
 - **Inspiration:** the look borrows from the cyberpunk genre; no assets from any film, game or show are
   used.
