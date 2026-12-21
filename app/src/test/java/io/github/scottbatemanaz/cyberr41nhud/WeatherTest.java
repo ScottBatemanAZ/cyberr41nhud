@@ -74,22 +74,58 @@ public class WeatherTest {
         assertEquals("WIND NW 12", w.wind);
     }
 
-    @Test
-    public void precipBands() throws Exception {
-        assertEquals(Weather.Precip.DRIZZLE, Weather.parse(synth(0.0, 0, -1, 0, 0), NOW).precip());
-        assertEquals(Weather.Precip.RAIN, Weather.parse(synth(1.0, 61, -1, 0, 0), NOW).precip());
-        assertEquals(Weather.Precip.HEAVY, Weather.parse(synth(8.0, 65, -1, 0, 0), NOW).precip());
-        assertEquals(Weather.Precip.SNOW, Weather.parse(synth(0.4, 73, -1, 0, 0), NOW).precip());
+    /** Current conditions only: mm fell during the last {@code interval} seconds (0 leaves the field out). */
+    private static Weather now(double mm, int interval, int code) throws Exception {
+        String j = synth(mm, code, -1, 0, 0);
+        if (interval > 0) j = j.replace("\"current\":{", "\"current\":{\"interval\":" + interval + ",");
+        return Weather.parse(j, NOW);
     }
 
     @Test
-    public void rainLevelRisesWithPrecipitation() throws Exception {
-        assertEquals(0f, Weather.parse(synth(0.0, 0, -1, 0, 0), NOW).rainLevel(), 0f);
-        assertEquals(1f, Weather.parse(synth(8.0, 65, -1, 0, 0), NOW).rainLevel(), 0f);
-        assertEquals(1f, Weather.parse(synth(20.0, 65, -1, 0, 0), NOW).rainLevel(), 0f);
-        float a = Weather.parse(synth(1.0, 61, -1, 0, 0), NOW).rainLevel();
-        float b = Weather.parse(synth(3.0, 63, -1, 0, 0), NOW).rainLevel();
-        assertTrue(a > 0 && a < b && b < 1);
+    public void nothingFallsWhenItIsDry() throws Exception {
+        for (int code : new int[]{0, 1, 2, 3, 45, 48}) {
+            Weather w = now(0, 900, code);
+            assertEquals(Weather.Precip.NONE, w.precip());
+            assertEquals(0f, w.rainLevel(), 0f);
+        }
+        assertEquals(Weather.Precip.NONE, Weather.NONE.precip());   // no weather yet
+        assertEquals(0f, Weather.NONE.rainLevel(), 0f);
+    }
+
+    @Test
+    public void precipBands() throws Exception {
+        assertEquals(Weather.Precip.DRIZZLE, now(0.03, 900, 51).precip());
+        assertEquals(Weather.Precip.RAIN, now(0.4, 900, 61).precip());
+        assertEquals(Weather.Precip.HEAVY, now(2.0, 900, 65).precip());
+        assertEquals(Weather.Precip.SNOW, now(0.1, 900, 73).precip());
+    }
+
+    /** Open-Meteo's current amount covers its interval (15 minutes), not an hour. */
+    @Test
+    public void amountIsScaledToAnHour() throws Exception {
+        assertEquals(0.5f, now(1.0, 900, 63).rainLevel(), 1e-6f);    // 1 mm in 15 min = 4 mm/h
+        assertEquals(Weather.Precip.HEAVY, now(1.0, 900, 63).precip());
+        assertEquals(0.5f, now(4.0, 3600, 61).rainLevel(), 1e-6f);
+        assertEquals(0.5f, now(4.0, 0, 61).rainLevel(), 1e-6f);      // no interval: already hourly
+    }
+
+    @Test
+    public void rainCodeCountsBeforeTheGaugeDoes() throws Exception {
+        assertEquals(Weather.Precip.RAIN, now(0, 900, 61).precip());
+        assertEquals(Weather.Precip.HEAVY, now(0, 900, 65).precip());
+        assertEquals(Weather.Precip.HEAVY, now(0, 900, 95).precip());
+        assertEquals(Weather.Precip.DRIZZLE, now(0.05, 900, 3).precip());   // measured under a cloud code
+    }
+
+    @Test
+    public void levelRisesWithTheWeather() throws Exception {
+        float[] l = {now(0, 900, 3).rainLevel(), now(0, 900, 51).rainLevel(), now(0, 900, 55).rainLevel(),
+                now(0, 900, 61).rainLevel(), now(0, 900, 63).rainLevel(), now(0, 900, 95).rainLevel(),
+                now(0, 900, 65).rainLevel(), now(2.0, 900, 65).rainLevel()};
+        for (int i = 1; i < l.length; i++) assertTrue("step " + i, l[i] > l[i - 1]);
+        assertEquals(1f, now(20, 900, 65).rainLevel(), 0f);
+        assertTrue(now(0, 900, 71).rainLevel() < now(0, 900, 73).rainLevel());
+        assertTrue(now(0, 900, 73).rainLevel() < now(0, 900, 75).rainLevel());
     }
 
     @Test

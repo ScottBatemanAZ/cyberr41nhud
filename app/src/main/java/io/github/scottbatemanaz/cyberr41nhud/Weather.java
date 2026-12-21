@@ -15,7 +15,8 @@ import org.json.JSONObject;
  * day, and a warning when heavy weather is due in the next six hours.
  */
 public final class Weather {
-    public enum Precip { DRIZZLE, RAIN, HEAVY, SNOW }
+    /** NONE = dry, or no weather yet. */
+    public enum Precip { NONE, DRIZZLE, RAIN, HEAVY, SNOW }
 
     /** NaN until the first successful fetch. */
     public final double tempC;
@@ -23,6 +24,7 @@ public final class Weather {
     public final String condition;
     public final String wind;
     public final int code;
+    /** Falling right now, as mm per hour. */
     public final double precipMm;
     public final ZonedDateTime sunrise, sunset;
     /** e.g. "HEAVY RAIN · 6 PM", or null. */
@@ -33,6 +35,7 @@ public final class Weather {
 
     private static final double HEAVY_MM = 4.0;   // mm in an hour that counts as heavy
     private static final double FULL_RAIN_MM = 8.0;
+    private static final double DRY_MM = 0.1;     // below this, without a rain code, nothing falls
     private static final int WARN_HOURS = 6;
 
     private Weather(double tempC, int tempF, String condition, String wind, int code, double precipMm,
@@ -69,7 +72,9 @@ public final class Weather {
         ZoneId zone = ZoneId.of(o.optString("timezone", now.getZone().getId()));
         JSONObject cur = o.getJSONObject("current");
         double t = cur.getDouble("temperature_2m");
-        double mm = cur.optDouble("precipitation", 0);
+        // the amount covers the last "interval" seconds (15 minutes today), so scale it to an hour
+        int interval = cur.optInt("interval", 3600);
+        double mm = cur.optDouble("precipitation", 0) * 3600 / (interval > 0 ? interval : 3600);
         int code = cur.optInt("weather_code", 0);
         String wind = "WIND " + compass(cur.optDouble("wind_direction_10m", 0)) + " "
                 + Math.round(cur.optDouble("wind_speed_10m", 0));
@@ -103,15 +108,32 @@ public final class Weather {
 
     public Precip precip() {
         if (isSnow(code)) return Precip.SNOW;
-        if (precipMm >= HEAVY_MM || code == 65 || code == 67 || code == 82) return Precip.HEAVY;
-        if (precipMm >= 0.3 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return Precip.RAIN;
-        return Precip.DRIZZLE;
+        float level = rainLevel();
+        if (level == 0) return Precip.NONE;
+        return level >= 0.5f ? Precip.HEAVY : level >= 0.15f ? Precip.RAIN : Precip.DRIZZLE;
     }
 
-    /** 0 = the drizzle floor, 1 = a downpour. */
+    /** 0 = dry, 1 = a downpour or heavy snow: the measured rate, but never less than the weather code implies. */
     public float rainLevel() {
-        if (Double.isNaN(precipMm)) return 0f;
-        return (float) Math.max(0, Math.min(1, precipMm / FULL_RAIN_MM));
+        float floor = floor(code);
+        if (Double.isNaN(precipMm) || (floor == 0 && precipMm < DRY_MM)) return floor;
+        return (float) Math.max(floor, Math.min(1, precipMm / FULL_RAIN_MM));
+    }
+
+    /** What the WMO code alone says; the measured amount lags behind it when rain starts. */
+    private static float floor(int code) {
+        switch (code) {
+            case 51: case 56: return 0.05f;
+            case 53: return 0.10f;
+            case 55: case 57: return 0.15f;
+            case 61: case 66: case 80: return 0.20f;
+            case 71: case 77: case 85: return 0.30f;
+            case 63: case 81: return 0.40f;
+            case 73: case 95: return 0.60f;
+            case 65: case 67: case 82: case 96: case 99: return 0.85f;
+            case 75: case 86: return 1f;
+            default: return 0f;
+        }
     }
 
     private static boolean isSnow(int code) {

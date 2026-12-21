@@ -149,8 +149,7 @@ public final class HudView extends View implements Choreographer.FrameCallback {
         layer(c, fading == null ? null : fading.back, layers.back, fade);
         signs.draw(c, animate ? elapsed : 0, p);
         Weather.Precip kind = forcedPrecip != null ? forcedPrecip : w.precip();
-        float level = forcedPrecip == null ? w.rainLevel() : forcedPrecip == Weather.Precip.HEAVY ? 1f
-                : forcedPrecip == Weather.Precip.RAIN ? 0.4f : 0f;
+        float level = forcedPrecip == null ? w.rainLevel() : forcedLevel(forcedPrecip);
         rain.draw(c, kind, level, p, dt, animate);
         layer(c, fading == null ? null : fading.front, layers.front, fade);
         if (fading != null && fade >= 1f) {
@@ -174,6 +173,17 @@ public final class HudView extends View implements Choreographer.FrameCallback {
         DataHub.CameraFrame cam = hub.camera();   // one snapshot: name, picture and state agree
         camera.draw(c, cam.jpeg, cam.ok, cam.number, cam.name, elapsed);
         c.restore();
+    }
+
+    /** A typical amount for each preview kind. */
+    private static float forcedLevel(Weather.Precip p) {
+        switch (p) {
+            case HEAVY: return 1f;
+            case SNOW: return 0.6f;
+            case RAIN: return 0.4f;
+            case DRIZZLE: return 0.05f;
+            default: return 0f;
+        }
     }
 
     private Layers build(Palette p) {

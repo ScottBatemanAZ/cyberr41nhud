@@ -21,7 +21,7 @@ public final class PreviewActivity extends Activity {
         DataHub.Store store = offline ? new DataHub.MemoryStore() : Prefs.store(this);
         hub = new DataHub(Prefs.config(this), http, Clock.systemDefaultZone(), store);
         view = new HudView(this, hub);
-        // Checks from a computer: --es force day|night, --es precip drizzle|rain|heavy|snow
+        // Checks from a computer: --es force day|night, --es precip none|drizzle|rain|heavy|snow
         String force = getIntent().getStringExtra("force");
         if ("day".equals(force)) view.setForcedDay(true);
         if ("night".equals(force)) view.setForcedDay(false);

@@ -34,7 +34,7 @@ public final class Palette {
     }
 
     public static final Palette NIGHT = new Palette(false, 0xFF000000, 0xFF07040F, 0xFF14061C,
-            0xE60A0814, 0xFF04030A, 0, 0.12f, 1f, 0x8C030A12, 1f, 1f, 0x38AAD7F0, 1f);
+            0xE60A0814, 0xFF04030A, 0, 0.12f, 1f, 0x8C030A12, 1f, 1f, 0x33C8E4FF, 1f);
 
     /** Smoggy amber haze over grey concrete; neon still on but washed out; darker glass behind the HUD. */
     public static final Palette DAY = new Palette(true, 0xFFC58A4A, 0xFF7A6250, 0xFF3B3A3C,
