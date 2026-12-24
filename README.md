@@ -295,8 +295,9 @@ The code is plain Java with no runtime dependencies:
   designed. `ClockFace` only rotates them.
 
 Render the city again after changing [`art/scene.py`](art/scene.py) (needs Python 3.13, an RTX card,
-and `pip install bpy OpenEXR scipy pillow`). The car is [`art/car.py`](art/car.py); `python art/studio.py car.png`
-renders it alone:
+and `pip install bpy OpenEXR scipy pillow`). The car is [`art/car.py`](art/car.py);
+`python art/studio.py out concept,rear` renders it alone, and `python art/asset.py out` saves it as `viper.blend` and
+`viper.glb` for use in other projects (real scale, named parts, wheels that turn on their hubs):
 
 ```bash
 python art/eye.py $CYBER_WORK/eye.png
