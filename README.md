@@ -36,7 +36,7 @@ button.
 | **NET STATUS** | TV model, link (`WIFI · -41 dBm` or `ETHERNET`), feed counts, time since the oldest successful update | `SYNC PENDING` |
 | **Camera** | `OPTIC 01 · NAME`, the latest snapshot, a blinking `LIVE`; the next camera every 30 s | `NO SIGNAL` for a camera that has not answered yet; a camera that stops answering keeps its own last frame, dimmed under `SIGNAL LOST` |
 | **City** | The Space Needle, an arcology, tower cranes and an LED wall with an eye that looks around and blinks; air traffic that passes behind and in front of the towers; drifting haze, roof steam, searchlights | — |
-| **Car** | Carbon black with twin silver stripes; its underglow breathes | — |
+| **Car** | A carbon-black Viper with a Zonda tail; its underglow breathes and its wheels run violet, pink and ice | — |
 | **Signs** | Three neon signs that fail at random: a letter blinks, the sign stutters, one character dies for a few seconds, or the whole sign browns out. Their reflections in the wet deck fail with them | — |
 | **Rain** | Follows the real weather: drizzle at the least, up to a downpour with ripples, splashes and lightning; snow drifts instead of falling | Drizzle |
 
@@ -295,7 +295,8 @@ The code is plain Java with no runtime dependencies:
   designed. `ClockFace` only rotates them.
 
 Render the city again after changing [`art/scene.py`](art/scene.py) (needs Python 3.13, an RTX card,
-and `pip install bpy OpenEXR scipy pillow`; put `CarConcept.glb` in `$CYBER_WORK/dl`):
+and `pip install bpy OpenEXR scipy pillow`). The car is [`art/car.py`](art/car.py); `python art/studio.py car.png`
+renders it alone:
 
 ```bash
 python art/eye.py $CYBER_WORK/eye.png
@@ -325,9 +326,8 @@ If it was the screensaver, pick another one in Settings → Device Preferences �
   [Rajdhani](https://fonts.google.com/specimen/Rajdhani) and
   [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono), each under the SIL Open Font
   License 1.1 ([`assets/OFL.txt`](app/src/main/assets/OFL.txt)).
-- **Car:** adapted from [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept)
-  in the Khronos glTF Sample Assets, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); repainted, badge
-  removed, and shipped only as part of the rendered picture.
+- **Car:** modelled in code for this project from the owner's concept art. A fan piece: Viper is a trademark of its
+  owner, which has nothing to do with this app.
 - **Art:** the city, signs, rain and HUD are made in code. The clock images were rendered from this
   app's own design. The runes and technical symbols on its rings were drawn with
   [Noto Sans Runic](https://fonts.google.com/noto/specimen/Noto+Sans+Runic), Noto Sans Symbols,

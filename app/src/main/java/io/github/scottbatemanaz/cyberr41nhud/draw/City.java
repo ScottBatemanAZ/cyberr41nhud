@@ -49,7 +49,9 @@ public final class City extends GLSurfaceView implements GLSurfaceView.Renderer 
     private final Context app;
     private final Flicker[] signs;
     private final float[][] chars = {new float[4], new float[8], new float[4]};
-    private final int[] tex = new int[5];
+    /** Wheel light: violet, pink, ice. Each is about as bright as the next. */
+    private static final float[][] WHEELS = {{1.05f, .52f, 2.9f}, {1.9f, .38f, 1.5f}, {.60f, .92f, 2.2f}};
+    private final int[] tex = new int[6];
     private final int[] vao = new int[1];
     private Program city, rain, sprite;
     private boolean ready, hasDay;
@@ -114,6 +116,7 @@ public final class City extends GLSurfaceView implements GLSurfaceView.Renderer 
             plate(2, "lights_a");
             plate(3, "lights_b");
             noise(4);
+            plate(5, "lights_c");
             ready = true;
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "the city cannot be drawn on this GPU; the HUD carries on over black", e);
@@ -179,6 +182,11 @@ public final class City extends GLSurfaceView implements GLSurfaceView.Renderer 
         float neon = 1 - .55f * day;
         float breath = animate ? (float) (.78 + .22 * Math.sin(t * .9)) : 1;
         city.set("lamps", neon * (animate && (int) (t * 13) % 97 == 0 ? .6f : 1), neon * breath, neon, neon);
+        // the wheels run violet, pink, ice and back, one lap every 24 seconds
+        float lap = animate ? t / 24 % 1 * 3 : 0;
+        float[] a = WHEELS[(int) lap % 3], b = WHEELS[((int) lap + 1) % 3];
+        float k = smooth(lap % 1, .25f, .75f);
+        GLES30.glUniform3f(city.at("wheels"), neon * (a[0] + (b[0] - a[0]) * k), neon * (a[1] + (b[1] - a[1]) * k), neon * (a[2] + (b[2] - a[2]) * k));
         GLES30.glUniform1fv(city.at("s1"), 4, chars[0], 0);
         GLES30.glUniform1fv(city.at("s2"), 8, chars[1], 0);
         GLES30.glUniform1fv(city.at("s3"), 4, chars[2], 0);
@@ -391,7 +399,7 @@ public final class City extends GLSurfaceView implements GLSurfaceView.Renderer 
 
         void use(float t, float fade) {
             GLES30.glUseProgram(id);
-            String[] samplers = {"night", "dayTex", "lightsA", "lightsB", "noise"};
+            String[] samplers = {"night", "dayTex", "lightsA", "lightsB", "noise", "lightsC"};
             for (int i = 0; i < samplers.length; i++) seti(samplers[i], i);
             set("t", t);
             set("fade", fade);

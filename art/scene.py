@@ -448,39 +448,10 @@ deck()
 
 # ---------------------------------------------------------------- the car
 def car():
-    old = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=WORK + '/dl/CarConcept.glb')
-    new = [o for o in bpy.data.objects if o not in old]
-    root = bpy.data.objects.new('car', None); COL.objects.link(root)
-    for o in new:
-        if o.parent is None: o.parent = root
-    for o in new:                                          # no third-party badge on the plate
-        if o.name.startswith('License'): bpy.data.objects.remove(o)
-
-    def paint(stripes):
-        n = Nodes('carbon'); tc = n.add('TexCoord'); tc.object = root; sep = n.add('SeparateXYZ'); n.link(tc.outputs['Object'], sep.inputs[0])
-        x, y, z = sep.outputs
-        # 2x2 twill: alternate tows catch the light differently
-        a, b = n.math('FLOOR', n.math('MULTIPLY', x, 34)), n.math('FLOOR', n.math('MULTIPLY', n.math('SUBTRACT', y, z), 34))
-        tow = n.math('LESS_THAN', n.math('FLOORED_MODULO', n.math('ADD', a, b), 4), 1.5)
-        weave = n.ramp(tow, [(0, (.006, .006, .008)), (1, (.030, .029, .036))])
-        ax = n.math('ABSOLUTE', x)
-        band = n.math('MULTIPLY', n.math('GREATER_THAN', ax, .07), n.math('LESS_THAN', ax, .31)) if stripes else 0
-        mix = n.add('Mix', data_type='RGBA'); n.link(weave, mix.inputs[6]); mix.inputs[7].default_value = (.62, .63, .68, 1)
-        if stripes: n.link(band, mix.inputs[0])
-        else: mix.inputs[0].default_value = 0
-        n.set(Base_Color=mix.outputs[2], Metallic=.75, Roughness=.34, Coat_Weight=1., Coat_Roughness=.025)
-        return n.m
-    swap = {'Paint 1 Carmine': paint(True), 'Paint 2 Carmine': paint(True), 'Tireside': BLACK, 'Rim1': SILVER, 'Hardware': SILVER,
-            'Rim2': surface('rim', (.08, .08, .09), .2, 1), 'Brake': surface('caliper', (.16, .02, .5), .3, .2, 1),
-            'Interior 3 Carmine': surface('trim', (.07, .02, .16), .5),
-            'Headlight': light('headlight', 'head', ICE, 60), 'Brakelight': light('brake', 'base', RED, 18), 'Signallight': BLACK}
-    for o in new:
-        try: slots = o.material_slots
-        except ReferenceError: continue
-        for s in slots:
-            if s.material and s.material.name in swap: s.material = swap[s.material.name]
-    root.location = (.72, 13.2, 0); root.rotation_euler = (0, 0, math.radians(-38))
+    sys.path.insert(0, HERE)
+    from car import build
+    root = build(globals())
+    root.location = (.70, 12.3, 0); root.rotation_euler = (0, 0, math.radians(-38))
     bpy.context.view_layer.update()
     M = root.matrix_world
     if PASS == 'under':

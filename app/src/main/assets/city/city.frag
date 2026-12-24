@@ -5,7 +5,7 @@ precision highp float;
 in vec2 uv;
 out vec4 frag;
 
-uniform sampler2D night, dayTex, lightsA, lightsB, noise;
+uniform sampler2D night, dayTex, lightsA, lightsB, lightsC, noise;
 uniform float day;        // 0 night .. 1 day
 uniform float t;          // seconds
 uniform float fade;       // the opening fade from black
@@ -13,6 +13,7 @@ uniform float rain;       // 0 drizzle .. 1 downpour
 uniform float snow;
 uniform float flash;      // lightning
 uniform vec4 lamps;       // eye, underglow, headlights, neon (day dims it)
+uniform vec3 wheels;      // the colour the wheels are on now
 uniform float s1[4], s2[8], s3[4];
 uniform vec2 sway;        // slow camera drift, in uv
 uniform float rough;      // 1 on a full-size surface, 0 when the GPU is struggling: skip the extras
@@ -94,6 +95,8 @@ void main() {
 
     vec3 l = a.r * k1 * SIGN1 + a.g * k2 * SIGN2 + a.b * k3 * SIGN3;
     l = l * lamps.w + b.r * led * lamps.x * EYE + b.g * lamps.y * UNDER + b.b * lamps.z * HEAD + a.a * flash * FLASH;
+    vec2 cp = (s * vec2(1920.0, 1080.0) - vec2(600.0, 760.0)) / vec2(960.0, 320.0);   // lights_c covers only the car
+    if (min(cp.x, cp.y) > 0.0 && max(cp.x, cp.y) < 1.0) { float w = texture(lightsC, cp).r; l += w * w * wheels; }
     c = (c + l) * 4.0;
 
     // haze that drifts between the towers, lit by whatever is near it

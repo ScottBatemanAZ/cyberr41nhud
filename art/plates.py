@@ -1,7 +1,7 @@
 """Turns the rendered passes into the app's textures, and a still to judge them by.
 
   python plates.py preview <out.png> [day]     a still, graded the way the app's shader grades it
-  python plates.py ship <assets dir>           city_night / city_day / lights_a / lights_b .png
+  python plates.py ship <assets dir>           city_night / city_day / lights_a / lights_b / lights_c .png
 
 Every texture stores sqrt(linear light / RANGE), so 8 bits are spent where the eye needs them: the darks.
 """
@@ -16,6 +16,7 @@ RANGE = 4.0
 # name: colour the shader paints it with. The passes are single-hue, so one channel each is enough.
 LIGHTS_A = ['sign1', 'sign2', 'sign3', 'flash']
 LIGHTS_B = ['eye', 'under', 'head']                    # + the wet-deck mask
+CAR = (600, 760, 960, 320)                             # x, y, w, h of lights_c, the wheels: only the car and its puddles
 W601 = np.array([.30, .50, .20])
 
 
@@ -53,6 +54,7 @@ def finish(name, depth):
 
 
 def hue(a, name=''):
+    if name == 'wheel': return np.array([1.05, .52, 2.9])      # City.java cycles it
     if name == 'eye': return np.array([.95, .55, 2.2]) / (np.array([.95, .55, 2.2]) @ W601)   # violet, not the average pink
     v = (a * a.sum(-1, keepdims=True)).sum((0, 1)); return v / (v @ W601)
 
@@ -71,7 +73,7 @@ def main():
     if mode == 'preview':
         day = 'day' in sys.argv
         x = finish('day' if day else 'base', depth)
-        for n in LIGHTS_A[:3] + LIGHTS_B:
+        for n in LIGHTS_A[:3] + LIGHTS_B + ['wheel']:
             if os.path.exists(f'{WORK}/out/{n}.exr'):
                 l = finish(n, depth); x = x + (.45 if day else 1) * (l @ W601)[..., None] * hue(l, n)
         Image.fromarray((tone(x * (.62 if day else 1.25)) * 255).astype('uint8')).save(out)
@@ -86,6 +88,9 @@ def main():
     save = lambda n, ch: Image.fromarray(np.dstack(ch)).save(f'{out}/{n}.png', optimize=True)
     save('city_night', [enc(finish('base', depth)), far]); save('city_day', [enc(finish('day', depth))])
     save('lights_a', [chan[n] for n in LIGHTS_A]); save('lights_b', [chan[n] for n in LIGHTS_B + ['wet']])
+    x, y, w, h = CAR; edge = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[None], np.arange(h)[:, None]) / 60.
+    wheel = (finish('wheel', depth) @ W601)[y:y + h, x:x + w] * np.clip(edge, 0, 1)
+    Image.fromarray(enc(wheel)).save(f'{out}/lights_c.png', optimize=True)
     json.dump({'hues': hues, 'signs': json.load(open(WORK + '/signs.json'))}, open(WORK + '/lights.json', 'w'), indent=1)
     print(open(WORK + '/lights.json').read())
 
