@@ -9,7 +9,7 @@ import android.view.WindowManager;
 /** The screensaver in a normal window, from Settings or over ADB. Back leaves it. */
 public final class PreviewActivity extends Activity {
     private DataHub hub;
-    private HudView view;
+    private InfoWall view;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -20,15 +20,19 @@ public final class PreviewActivity extends Activity {
         Net.Http http = offline ? url -> { throw new java.io.IOException("offline preview"); } : Net.DEFAULT;
         DataHub.Store store = offline ? new DataHub.MemoryStore() : Prefs.store(this);
         hub = new DataHub(Prefs.config(this), http, Clock.systemDefaultZone(), store);
-        view = new HudView(this, hub);
-        // Checks from a computer: --es force day|night, --es precip drizzle|rain|heavy|snow
+        view = new InfoWall(this, hub);
+        // Checks from a computer: --es force day|night|dusk, --es precip drizzle|rain|heavy|snow
         String force = getIntent().getStringExtra("force");
-        if ("day".equals(force)) view.setForcedDay(true);
-        if ("night".equals(force)) view.setForcedDay(false);
+        if ("day".equals(force)) view.hud.setForcedDay(true);
+        if ("night".equals(force)) view.hud.setForcedDay(false);
+        if ("dusk".equals(force)) {   // day, then the change to night after six seconds
+            view.hud.setForcedDay(true);
+            view.postDelayed(() -> view.hud.setForcedDay(false), 6_000);
+        }
         String precip = getIntent().getStringExtra("precip");
         if (precip != null) {
             try {
-                view.setForcedPrecip(Weather.Precip.valueOf(precip.toUpperCase(java.util.Locale.US)));
+                view.hud.setForcedPrecip(Weather.Precip.valueOf(precip.toUpperCase(java.util.Locale.US)));
             } catch (IllegalArgumentException ignored) {
                 // unknown value: real weather
             }
@@ -40,12 +44,12 @@ public final class PreviewActivity extends Activity {
     protected void onResume() {
         super.onResume();
         hub.start();
-        view.startAnimating();
+        view.start();
     }
 
     @Override
     protected void onPause() {
-        view.stopAnimating();
+        view.stop();
         hub.stop();
         super.onPause();
     }

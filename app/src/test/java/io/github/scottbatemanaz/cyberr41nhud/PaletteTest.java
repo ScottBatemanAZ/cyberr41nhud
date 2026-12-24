@@ -46,7 +46,6 @@ public class PaletteTest {
     @Test
     public void dayIsCalmerThanNight() {
         assertTrue(Palette.DAY.glow < Palette.NIGHT.glow);
-        assertTrue(Palette.DAY.signAlpha < Palette.NIGHT.signAlpha);
         assertTrue(Palette.DAY.rainFactor < Palette.NIGHT.rainFactor);
         // darker, more opaque HUD glass by day so text stays readable on a bright sky
         assertTrue((Palette.DAY.glass >>> 24) > (Palette.NIGHT.glass >>> 24));

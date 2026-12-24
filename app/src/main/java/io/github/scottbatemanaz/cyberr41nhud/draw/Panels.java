@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.Locale;
 
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 
 import io.github.scottbatemanaz.cyberr41nhud.Weather;
 
@@ -74,6 +76,7 @@ public final class Panels {
         Paint glass = new Paint();
         glass.setColor(p.glass);
         c.drawRect(r, glass);
+        carbon(c, r);
         Path line = new Path();
         line.moveTo(r.left + 1.5f, r.top);
         line.lineTo(r.left + 1.5f, r.bottom);
@@ -85,6 +88,25 @@ public final class Panels {
         h.setLetterSpacing(0.35f);
         h.setColor(edge == Palette.MAGENTA ? Palette.MAGENTA : Palette.AMBER);
         Glow.text(c, header, r.left + 24, r.top + 34, h, 3 * p.glow);
+    }
+
+    /** A trace of 2x2 carbon twill in the glass, with a hairline of silver along the top and bottom. */
+    private static void carbon(Canvas c, RectF r) {
+        Paint tow = new Paint();
+        tow.setColor(0x07FFFFFF);
+        c.save();
+        c.clipRect(r);
+        int n = 5;
+        for (int j = 0; r.top + j * n < r.bottom; j++) {
+            for (int i = -(j % 4); r.left + i * n < r.right; i += 4) {
+                c.drawRect(r.left + i * n, r.top + j * n, r.left + (i + 2) * n - 1, r.top + (j + 1) * n - 1, tow);
+            }
+        }
+        c.restore();
+        Paint silver = new Paint();
+        silver.setShader(new LinearGradient(r.left, 0, r.right, 0, 0xB4C9CBD6, 0x10C9CBD6, Shader.TileMode.CLAMP));
+        c.drawRect(r.left, r.top, r.right, r.top + 1.5f, silver);
+        c.drawRect(r.left, r.bottom - 1.5f, r.right, r.bottom, silver);
     }
 
     private static void brackets(Canvas c, Palette p, RectF r) {
