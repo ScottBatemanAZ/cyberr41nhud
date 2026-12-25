@@ -21,9 +21,9 @@ button.
 - Package: `io.github.scottbatemanaz.cyberr41nhud`
 - Author: [@ScottBatemanAZ](https://github.com/ScottBatemanAZ)
 - Tested on: Sony BRAVIA VH1 (`BRAVIA_VH1_UC`, Android TV 12, API 31, 1 GB-class MediaTek SoC)
-- Needs OpenGL ES 3.0. Cost of the live city on that TV: **not measured yet** (it has only run on an
-  emulator). Its textures take about 35 MB of graphics memory at night and 45 MB by day, on top of the app's
-  own 50 MB.
+- Needs OpenGL ES 3.0 for Neo-Seattle. Measured on that TV: 31 ms a frame at 1080p, so it drops itself to 810p
+  (19 ms) after about two seconds and holds 30 frames a second. Its textures take about 35 MB of graphics
+  memory at night and 45 MB by day, on top of the app's own 50 MB. The still backgrounds need no OpenGL ES 3.0.
 
 ## What is on screen
 

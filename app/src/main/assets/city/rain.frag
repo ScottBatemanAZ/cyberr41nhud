@@ -1,5 +1,5 @@
 #version 300 es
-precision mediump float;
+precision highp float;
 in vec2 q; in vec4 tint;
 uniform float snow, fade;
 out vec4 frag;
