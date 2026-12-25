@@ -41,6 +41,12 @@ public final class SettingsActivity extends Activity {
 
         View preview = button("Preview", () -> startActivity(new Intent(this, PreviewActivity.class)));
         col.addView(preview);
+        TextView[] background = new TextView[1];
+        background[0] = button(backgroundLabel(), () -> {   // each press of OK moves to the next one
+            Prefs.save(this, Prefs.background(this).next());
+            background[0].setText(backgroundLabel());
+        });
+        col.addView(background[0]);
         col.addView(button("Choose screensaver…", () -> {
             try {
                 startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
@@ -61,13 +67,17 @@ public final class SettingsActivity extends Activity {
         StringBuilder cams = new StringBuilder();
         for (Config.Camera cam : c.cameras) cams.append(cam.name).append('\n');
         col.addView(text(cams.length() == 0 ? "none" : cams.toString().trim(), 18, TEXT, fonts.mono, 0.05f));
-        col.addView(text("Change these from a computer with configure.ps1 (see the add-on's README).", 16, DIM, fonts.ui, 0f));
+        col.addView(text("Change the city, teams and cameras from a computer with configure.ps1 (see the add-on's README).", 16, DIM, fonts.ui, 0f));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xFF05060A);
         scroll.addView(col);
         setContentView(scroll);
         preview.requestFocus();
+    }
+
+    private String backgroundLabel() {
+        return "Background: " + Prefs.background(this).label;
     }
 
     private TextView section(String s) {
@@ -87,7 +97,7 @@ public final class SettingsActivity extends Activity {
         return v;
     }
 
-    private View button(String label, Runnable action) {
+    private TextView button(String label, Runnable action) {
         TextView b = text(label, 22, TEXT, fonts.ui, 0.1f);
         b.setFocusable(true);
         b.setClickable(true);

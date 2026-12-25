@@ -1,7 +1,7 @@
 # CyberR41nHUD
 
-A cyberpunk info wall for an Android TV's screensaver. A rendered neon street, wet and
-hazy, sits behind a tactical HUD showing:
+A cyberpunk info wall for an Android TV's screensaver. A neon city (three
+[backgrounds](#backgrounds) to choose from) sits behind a tactical HUD showing:
 
 - an analog glyph-ring clock
 - the time and date
@@ -16,13 +16,14 @@ declares that launcher's [module card](https://github.com/Gathin23/cleanyourtv/b
 so there it shows as a card on Home. On any other Android TV home it is an ordinary app with a Preview
 button.
 
-![CyberR41nHUD on a Sony BRAVIA VH1 at night](screenshot.jpg)
+![CyberR41nHUD at night, captured on an Android TV emulator](screenshot.jpg)
 
 - Package: `io.github.scottbatemanaz.cyberr41nhud`
 - Author: [@ScottBatemanAZ](https://github.com/ScottBatemanAZ)
 - Tested on: Sony BRAVIA VH1 (`BRAVIA_VH1_UC`, Android TV 12, API 31, 1 GB-class MediaTek SoC)
-- Cost on that TV: about 50 MB of memory while showing, 0.13% janky frames at a 30 fps cap over a
-  10-minute run.
+- Needs OpenGL ES 3.0. Cost of the live city on that TV: **not measured yet** (it has only run on an
+  emulator). Its textures take about 35 MB of graphics memory at night and 45 MB by day, on top of the app's
+  own 50 MB.
 
 ## What is on screen
 
@@ -34,20 +35,30 @@ button.
 | **ENGAGEMENTS** | One row per team (see [Score rules](#score-rules)), five rows at a time | `AWAITING FEED`, or `NO TEAMS SET` until you add some |
 | **NET STATUS** | TV model, link (`WIFI · -41 dBm` or `ETHERNET`), feed counts, time since the oldest successful update | `SYNC PENDING` |
 | **Camera** | `OPTIC 01 · NAME`, the latest snapshot, a blinking `LIVE`; the next camera every 30 s | `NO SIGNAL` for a camera that has not answered yet; a camera that stops answering keeps its own last frame, dimmed under `SIGNAL LOST` |
-| **Signs** | Three vertical neon signs that fail at random: a letter blinks, the sign stutters, one character dies for a few seconds, or the whole sign browns out | — |
-| **Rain** | Follows the real weather: nothing when it is dry, then drizzle up to a downpour. Snow drifts instead of falling, from flurries to heavy | Nothing falls |
+| **Signs** | Three neon signs that fail at random: a letter blinks, the sign stutters, one character dies for a few seconds, or the whole sign browns out | — |
+| **Rain** | Follows the real weather, from drizzle up to a downpour; snow drifts instead of falling | See [Backgrounds](#backgrounds) |
 
 **Day and night** switch at your local sunrise and sunset (from the weather feed, or 07:00 to 18:00
 before the first one).
 
-- **Night:** a wet street canyon under a purple haze, lit by neon signs, shopfronts and headlights.
-- **Day:** the same street in hazy golden light. The signs are dimmed, the rain is lighter, and the HUD
+- **Night:** dark sky, lit windows and neon.
+- **Day:** hazy amber light. The signs are dimmed, the rain is lighter, and the HUD
   glass is darker so the text stays readable.
 
-The two cross-fade over a second.
+The change is a cross-fade.
 
-If the TV's **Remove animations** setting is on, the rings stop, the signs stay lit and the rain holds
-still. The clock and the data keep updating.
+If the TV's **Remove animations** setting is on, the rings stop, the signs stay lit and the whole
+city holds still. The clock and the data keep updating.
+
+### Backgrounds
+
+Open the app on the TV and press OK on **Background** to step through them. The screensaver uses the one shown.
+
+| Background | What it is | In dry weather |
+|---|---|---|
+| **Neo-Seattle** (default) | The live city from a rooftop parking deck: Space Needle, cranes, an LED wall with a blinking eye, air traffic, steam, searchlights, a carbon-black Viper, and lightning in a downpour | Drizzle |
+| **Street** | A rendered street canyon, wet and hazy, with shopfronts and parked cars | Nothing falls |
+| **Skyline** | The first version: a simple skyline drawn in code. The lightest on the TV | Drizzle |
 
 ## Data sources and privacy
 
@@ -247,7 +258,8 @@ useful when checking a change:
 
 ```bash
 P=io.github.scottbatemanaz.cyberr41nhud/.PreviewActivity
-adb -s 192.168.1.50:5555 shell am start -n $P --es force day                    # or night
+adb -s 192.168.1.50:5555 shell am start -n $P --es background street             # neo-seattle | street | skyline, this preview only
+adb -s 192.168.1.50:5555 shell am start -n $P --es force day                    # or night, or dusk (day turning to night)
 adb -s 192.168.1.50:5555 shell am start -n $P --es force night --es precip heavy # none | drizzle | rain | heavy | snow
 adb -s 192.168.1.50:5555 shell am start -n $P --ez offline true                  # every fetch fails, empty cache
 ```
@@ -279,15 +291,35 @@ The code is plain Java with no runtime dependencies:
   weather and scores on one background thread and cameras on another, keeps the last good value of
   each feed, and saves weather and scores between sessions.
 - **Drawing:** [`HudView`](app/src/main/java/io/github/scottbatemanaz/cyberr41nhud/HudView.java) draws
-  in a 1920×1080 design space. The street picture is loaded and the HUD chrome drawn once per look, so a frame only
-  adds the signs, the rain, the clock's moving parts, the text and the camera. Glow is blurred once into
-  bitmaps, never per frame.
+  the HUD in a 1920×1080 design space, transparent over the live city. Its chrome is pre-drawn once per look.
+  Glow is blurred once into bitmaps, never per frame. The two still backgrounds it draws itself.
+- **Backgrounds:** [`Background`](app/src/main/java/io/github/scottbatemanaz/cyberr41nhud/Background.java) lists
+  them, each with its own night and day palette.
+- **Neo-Seattle:** a 3D scene, path-traced once on a PC ([`art/`](art)) into a night plate, a day plate and one
+  plate per light. [`City`](app/src/main/java/io/github/scottbatemanaz/cyberr41nhud/draw/City.java) adds the
+  lights up on the GPU each frame ([shaders](app/src/main/assets/city)), so a sign that fades takes its glow
+  and its reflection with it. The night plate also stores distance, which is how traffic hides behind towers.
+  It times its first frames: if one costs more than 24 ms, it drops from 1080p to 810p, then 648p
+  (the HUD stays sharp). `adb logcat -s CyberR41nHUD` shows the figure.
 - **Street:** two pictures in [`assets/street`](app/src/main/assets/street), one per look, rendered in
   Blender from one scene. The three flickering signs are drawn live over blank sign boxes in the
   picture, so moving a sign means rendering the street again.
+- **Skyline:** drawn in code by [`Skyline`](app/src/main/java/io/github/scottbatemanaz/cyberr41nhud/draw/Skyline.java).
 - **Clock:** its face, rings, hands and hub are images in [`assets/clock`](app/src/main/assets/clock),
   rendered 1:1 from the approved design mockup in a browser, so the TV shows exactly the clock that was
   designed. `ClockFace` only rotates them.
+
+Render the city again after changing [`art/scene.py`](art/scene.py) (needs Python 3.13, an RTX card,
+and `pip install bpy OpenEXR scipy pillow`). The car is [`art/car.py`](art/car.py);
+`python art/studio.py out concept,rear` renders it alone, and `python art/asset.py out` saves it as `viper.blend` and
+`viper.glb` for use in other projects (real scale, named parts, wheels that turn on their hubs):
+
+```bash
+python art/eye.py $CYBER_WORK/eye.png
+art/render_all.sh 100 320                              # every pass, a few minutes on an RTX 3060
+python art/plates.py preview still.png                 # check it
+python art/plates.py ship app/src/main/assets/city     # and ship it
+```
 
 Run the tests:
 
@@ -310,7 +342,9 @@ If it was the screensaver, pick another one in Settings → Device Preferences �
   [Rajdhani](https://fonts.google.com/specimen/Rajdhani) and
   [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono), each under the SIL Open Font
   License 1.1 ([`assets/OFL.txt`](app/src/main/assets/OFL.txt)).
-- **Art:** the flickering signs, rain and HUD are drawn in code. The street was rendered in
+- **Neo-Seattle's car:** modelled in code for this project from the owner's concept art. A fan piece: Viper is a
+  trademark of its owner, which has nothing to do with this app.
+- **Art:** Neo-Seattle, the skyline, the flickering signs, rain and HUD are made in code. The street was rendered in
   [Blender](https://www.blender.org/) for this app, with building parts, street furniture, textures and
   sky from [Poly Haven](https://polyhaven.com/) (CC0) and the cars listed below. The clock images were rendered from this
   app's own design. The runes and technical symbols on its rings were drawn with

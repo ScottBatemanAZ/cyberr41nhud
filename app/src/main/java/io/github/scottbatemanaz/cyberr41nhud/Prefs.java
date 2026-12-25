@@ -9,7 +9,7 @@ import android.util.Log;
 
 /** The owner's configuration, kept in the app's private preferences; the bundled default until one is imported. */
 public final class Prefs {
-    private static final String FILE = "hud", KEY = "config";
+    private static final String FILE = "hud", KEY = "config", BACKGROUND = "background";
 
     private Prefs() {}
 
@@ -40,6 +40,15 @@ public final class Prefs {
 
     public static void save(Context c, Config config) {
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, config.toJson()).apply();
+    }
+
+    /** Kept apart from the configuration, so sending a new one from a computer does not change it. */
+    public static Background background(Context c) {
+        return Background.byId(c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(BACKGROUND, null));
+    }
+
+    public static void save(Context c, Background b) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(BACKGROUND, b.id).apply();
     }
 
     static String asset(Context c, String name) throws IOException {

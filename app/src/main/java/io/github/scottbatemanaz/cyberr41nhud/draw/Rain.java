@@ -9,7 +9,7 @@ import io.github.scottbatemanaz.cyberr41nhud.Weather;
 
 /**
  * Rain that follows the real weather: nothing when it is dry, then drizzle up to a downpour; snow
- * drifts instead of falling. Fast drops are the near ones: longer, thicker and brighter, so the rain
+ * drifts instead of falling. In a "deep" palette fast drops are the near ones: longer, thicker and brighter, so the rain
  * has depth and still reads against a lit street. Fewer streaks by day. Positions advance with real
  * elapsed time, so a slow frame never makes the rain lurch.
  */
@@ -31,7 +31,7 @@ public final class Rain {
     /** How many drops for this weather and look. */
     public static int count(Weather.Precip kind, float level, Palette p) {
         if (kind == Weather.Precip.NONE) return 0;
-        float base = kind == Weather.Precip.SNOW ? SNOW_MIN + (SNOW_MAX - SNOW_MIN) * level : MIN + (MAX - MIN) * level;
+        float base = kind == Weather.Precip.SNOW ? (p.deepRain ? SNOW_MIN + (SNOW_MAX - SNOW_MIN) * level : 160) : MIN + (MAX - MIN) * level;
         return Math.max(20, Math.round(base * p.rainFactor));
     }
 
@@ -48,10 +48,10 @@ public final class Rain {
                 x[i] += (float) Math.sin((y[i] + i * 37) / 80f) * 0.6f * frame;
             } else {
                 float near = v[i] - 0.6f;   // 0 far, 1 near
-                float len = 26 + near * 46;
-                streak.setStrokeWidth(1.1f + near * 1.3f);
-                streak.setAlpha((int) (alpha * (1 + near * 1.7f)));
-                c.drawLine(x[i], y[i], x[i] - len * 0.09f, y[i] + len, streak);
+                float len = p.deepRain ? 26 + near * 46 : 34;
+                streak.setStrokeWidth(p.deepRain ? 1.1f + near * 1.3f : 1.2f);
+                if (p.deepRain) streak.setAlpha((int) (alpha * (1 + near * 1.7f)));
+                c.drawLine(x[i], y[i], x[i] - (p.deepRain ? len * 0.09f : 4), y[i] + len, streak);
                 y[i] += 18 * v[i] * frame;
                 x[i] -= 18 * v[i] * 0.08f * frame;
             }

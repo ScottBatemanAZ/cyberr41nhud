@@ -25,30 +25,33 @@ public class PaletteTest {
     @Test
     public void followsTheSun() throws Exception {
         Weather w = fixture();   // sunrise 06:47, sunset 16:34
-        assertSame(Palette.DAY, Palette.choose(null, w, ZonedDateTime.of(2026, 11, 15, 12, 0, 0, 0, CHI)));
-        assertSame(Palette.NIGHT, Palette.choose(null, w, ZonedDateTime.of(2026, 11, 15, 17, 0, 0, 0, CHI)));
-        assertSame(Palette.NIGHT, Palette.choose(null, w, ZonedDateTime.of(2026, 11, 15, 6, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_DAY, Palette.choose(Background.STREET, null, w, ZonedDateTime.of(2026, 11, 15, 12, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_NIGHT, Palette.choose(Background.STREET, null, w, ZonedDateTime.of(2026, 11, 15, 17, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_NIGHT, Palette.choose(Background.STREET, null, w, ZonedDateTime.of(2026, 11, 15, 6, 0, 0, 0, CHI)));
     }
 
     @Test
     public void overrideWins() throws Exception {
         Weather w = fixture();
-        assertSame(Palette.NIGHT, Palette.choose(false, w, ZonedDateTime.of(2026, 11, 15, 12, 0, 0, 0, CHI)));
-        assertSame(Palette.DAY, Palette.choose(true, w, ZonedDateTime.of(2026, 11, 15, 23, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_NIGHT, Palette.choose(Background.STREET, false, w, ZonedDateTime.of(2026, 11, 15, 12, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_DAY, Palette.choose(Background.STREET, true, w, ZonedDateTime.of(2026, 11, 15, 23, 0, 0, 0, CHI)));
     }
 
     @Test
     public void beforeAnyWeatherUsesClockHours() {
-        assertSame(Palette.DAY, Palette.choose(null, Weather.NONE, ZonedDateTime.of(2026, 11, 15, 12, 0, 0, 0, CHI)));
-        assertSame(Palette.NIGHT, Palette.choose(null, Weather.NONE, ZonedDateTime.of(2026, 11, 15, 22, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_DAY, Palette.choose(Background.STREET, null, Weather.NONE, ZonedDateTime.of(2026, 11, 15, 12, 0, 0, 0, CHI)));
+        assertSame(Palette.STREET_NIGHT, Palette.choose(Background.STREET, null, Weather.NONE, ZonedDateTime.of(2026, 11, 15, 22, 0, 0, 0, CHI)));
     }
 
     @Test
     public void dayIsCalmerThanNight() {
-        assertTrue(Palette.DAY.glow < Palette.NIGHT.glow);
-        assertTrue(Palette.DAY.signAlpha < Palette.NIGHT.signAlpha);
-        assertTrue(Palette.DAY.rainFactor < Palette.NIGHT.rainFactor);
-        // darker, more opaque HUD glass by day so text stays readable on a bright sky
-        assertTrue((Palette.DAY.glass >>> 24) > (Palette.NIGHT.glass >>> 24));
+        for (Background b : Background.values()) {
+            assertTrue(b.id, b.day.day && !b.night.day);
+            assertTrue(b.id, b.day.glow < b.night.glow);
+            assertTrue(b.id, b.day.rainFactor < b.night.rainFactor);
+            // darker, more opaque HUD glass by day so text stays readable on a bright sky
+            assertTrue(b.id, (b.day.glass >>> 24) > (b.night.glass >>> 24));
+            if (b != Background.NEO_SEATTLE) assertTrue(b.id, b.day.signAlpha < b.night.signAlpha);
+        }
     }
 }

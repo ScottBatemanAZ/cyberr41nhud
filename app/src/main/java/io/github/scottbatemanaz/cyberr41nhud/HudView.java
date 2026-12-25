@@ -20,18 +20,21 @@ import android.view.View;
 
 import io.github.scottbatemanaz.cyberr41nhud.draw.Backdrop;
 import io.github.scottbatemanaz.cyberr41nhud.draw.CameraTile;
+import io.github.scottbatemanaz.cyberr41nhud.draw.City;
 import io.github.scottbatemanaz.cyberr41nhud.draw.ClockFace;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Fonts;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Palette;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Panels;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Rain;
 import io.github.scottbatemanaz.cyberr41nhud.draw.Signs;
+import io.github.scottbatemanaz.cyberr41nhud.draw.Skyline;
 import io.github.scottbatemanaz.cyberr41nhud.scores.ScorePager;
 
 /**
- * The whole info wall, drawn in a 1920×1080 design space scaled to the view. Two cached layers
- * (city behind, HUD chrome in front) are drawn once per look; each frame adds signs, rain, the
- * clock's moving parts, live text and the camera. Frames are capped at 30 a second.
+ * The HUD, drawn in a 1920×1080 design space scaled to the view. Over the live {@link City} it is
+ * transparent; the still backgrounds it draws itself, with their signs and rain. Picture and chrome
+ * are drawn once per look; each frame adds the moving parts, live text and the camera. This view
+ * keeps the time for both layers: 30 frames a second.
  */
 public final class HudView extends View implements Choreographer.FrameCallback {
     private static final long FRAME_NS = 33_000_000L;
@@ -41,32 +44,35 @@ public final class HudView extends View implements Choreographer.FrameCallback {
     private final ZoneId zone;
     private final Fonts fonts;
     private final ClockFace clock;
+    private final Background background;
+    /** Null for a still background; then signs and rain are drawn here. */
+    private final City city;
     private final Signs signs;
-    private final Rain rain = new Rain();
+    private final Rain rain;
     private final Panels panels;
     private final CameraTile camera;
     private final String atmosLabel;
 
     private static final long FADE_MS = 1_000;
 
-    /** The two cached layers for one look. */
-    private static final class Layers {
+    /** The cached picture (null over the live city) and chrome for one look. */
+    private static final class Layer {
         final Palette palette;
         final Bitmap back, front;
 
-        Layers(Palette p, Bitmap back, Bitmap front) {
+        Layer(Palette p, Bitmap back, Bitmap front) {
             this.palette = p;
             this.back = back;
             this.front = front;
         }
 
         void recycle() {
-            back.recycle();
+            if (back != null) back.recycle();
             front.recycle();
         }
     }
 
-    private Layers layers, fading;
+    private Layer layer, fading;
     private long fadeStart;
     private final android.graphics.Paint fadePaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
     private Boolean forcedDay;
@@ -77,24 +83,28 @@ public final class HudView extends View implements Choreographer.FrameCallback {
     private ScorePager pager;
     private String node = "", link = "", feeds = "";
 
-    public HudView(Context c, DataHub hub) {
+    /** city: the live layer behind this view, or null for a still background. */
+    public HudView(Context c, DataHub hub, Background background, City city) {
         super(c);
+        this.background = background;
+        this.city = city;
         this.hub = hub;
         this.zone = ZoneId.of(hub.config().zone);
         this.atmosLabel = hub.config().cityLabel;
         fonts = new Fonts(c);
         clock = new ClockFace(c);
-        signs = new Signs(fonts, new Random());
+        signs = city == null ? new Signs(fonts, new Random()) : null;
+        rain = city == null ? new Rain() : null;
         panels = new Panels(fonts);
         camera = new CameraTile(fonts);
-        setBackgroundColor(0xFF000000);
     }
 
     public void startAnimating() {
         if (running) return;
         running = true;
         animate = Settings.Global.getFloat(getContext().getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
-        if (!animate) signs.hold();
+        if (city != null) city.setAnimate(animate);
+        else if (!animate) signs.hold();
         startMs = SystemClock.uptimeMillis();
         lastDrawMs = startMs;
         Choreographer.getInstance().postFrameCallback(this);
@@ -117,6 +127,7 @@ public final class HudView extends View implements Choreographer.FrameCallback {
         if (frameTimeNanos - lastNs >= FRAME_NS - 2_000_000L) {
             lastNs = frameTimeNanos;
             invalidate();
+            if (city != null) city.requestRender();
         }
         Choreographer.getInstance().postFrameCallback(this);
     }
@@ -134,24 +145,28 @@ public final class HudView extends View implements Choreographer.FrameCallback {
         lastDrawMs = nowMs;
         ZonedDateTime now = ZonedDateTime.now(zone);
         Weather w = hub.weather();
-        Palette p = Palette.choose(forcedDay, w, now);
-        if (layers == null) {
-            layers = build(p);
-        } else if (layers.palette != p && fading == null) {
-            fading = layers;            // cross-fade from the old look over FADE_MS
-            layers = build(p);
+        Palette p = Palette.choose(background, forcedDay, w, now);
+        if (layer == null) {
+            layer = build(p);
+        } else if (layer.palette != p && fading == null) {
+            fading = layer;             // cross-fade from the old look over FADE_MS
+            layer = build(p);
             fadeStart = nowMs;
         }
         float fade = fading == null ? 1f : Math.min(1f, (nowMs - fadeStart) / (float) FADE_MS);
 
         c.save();
         c.scale(getWidth() / 1920f, getHeight() / 1080f);
-        layer(c, fading == null ? null : fading.back, layers.back, fade);
-        signs.draw(c, animate ? elapsed : 0, p);
-        Weather.Precip kind = forcedPrecip != null ? forcedPrecip : w.precip();
+        Weather.Precip kind = background.falling(forcedPrecip != null ? forcedPrecip : w.precip());
         float level = forcedPrecip == null ? w.rainLevel() : forcedLevel(forcedPrecip);
-        rain.draw(c, kind, level, p, dt, animate);
-        layer(c, fading == null ? null : fading.front, layers.front, fade);
+        if (city != null) {
+            city.set(p, kind, level);
+        } else {
+            picture(c, fade);
+            signs.draw(c, animate ? elapsed : 0, p);
+            rain.draw(c, kind, level, p, dt, animate);
+        }
+        chrome(c, fade);
         if (fading != null && fade >= 1f) {
             fading.recycle();
             fading = null;
@@ -186,24 +201,36 @@ public final class HudView extends View implements Choreographer.FrameCallback {
         }
     }
 
-    private Layers build(Palette p) {
-        Bitmap back = Backdrop.load(getContext(), p);
+    private Bitmap still(Palette p) {
+        if (background == Background.STREET) return Backdrop.load(getContext(), p);
+        Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
+        Skyline.draw(new Canvas(b), p);
+        return b;
+    }
+
+    private Layer build(Palette p) {
+        Bitmap back = city == null ? still(p) : null;
         Bitmap front = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
         Canvas f = new Canvas(front);
         Panels.drawStatic(f, fonts, p, atmosLabel);
         clock.drawFace(f);
-        return new Layers(p, back, front);
+        return new Layer(p, back, front);
     }
 
-    private void layer(Canvas c, Bitmap old, Bitmap now, float fade) {
-        if (old == null) {
-            c.drawBitmap(now, 0, 0, null);
-            return;
-        }
-        fadePaint.setAlpha(255);
-        c.drawBitmap(old, 0, 0, fadePaint);
+    /** The old picture stays solid under the new one, so nothing darkens halfway. */
+    private void picture(Canvas c, float fade) {
+        if (fading != null) c.drawBitmap(fading.back, 0, 0, null);
         fadePaint.setAlpha((int) (fade * 255));
-        c.drawBitmap(now, 0, 0, fadePaint);
+        c.drawBitmap(layer.back, 0, 0, fadePaint);
+    }
+
+    private void chrome(Canvas c, float fade) {
+        if (fading != null) {
+            fadePaint.setAlpha(255 - (int) (fade * 255));
+            c.drawBitmap(fading.front, 0, 0, fadePaint);
+        }
+        fadePaint.setAlpha((int) (fade * 255));
+        c.drawBitmap(layer.front, 0, 0, fadePaint);
     }
 
     private void refreshNet() {
